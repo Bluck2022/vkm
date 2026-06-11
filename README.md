@@ -33,7 +33,22 @@ Make sure you have authenticated with your favourite coding agent. Then in your 
 npx @miermontoto/vkm
 ```
 
-Supported coding agents include Claude Code, Gemini CLI, Amp, and more.
+Supported coding agents include Claude Code, Gemini CLI, Amp, Codex, OpenCode, and more.
+
+## Local agent adapter notes
+
+Codex and OpenCode are already registered in the executor layer. If an agent hangs after being selected from a task card, first verify whether vkm is launching the command you expect.
+
+Recommended local overrides:
+
+```text
+Codex base_command_override: codex
+OpenCode base_command_override: opencode
+```
+
+Codex appends `app-server` internally. OpenCode appends `serve --hostname 127.0.0.1 --port 0` internally.
+
+Qoder support depends on its local CLI protocol. See `docs/agent-adapters.md` before wiring it into the runner.
 
 ## Development
 
