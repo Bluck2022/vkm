@@ -1,13 +1,13 @@
 # Agent adapter notes
 
-This branch starts the adapter work for Codex, OpenCode, Claude Code, and Qoder.
+This branch starts the adapter work for Codex, OpenCode, Claude Code, and Qoder CLI CN (`qoderclicn`).
 
 ## Current status
 
 - Codex already exists in `crates/executors/src/executors/codex.rs` and is registered in `CodingAgent`.
 - OpenCode already exists in `crates/executors/src/executors/opencode.rs` and is registered in `CodingAgent`.
 - Claude Code already exists in `crates/executors/src/executors/claude.rs` and is registered in `CodingAgent`.
-- Qoder still needs a confirmed CLI contract before a safe default executor can be merged.
+- Qoder CLI CN is interactive TUI-first based on its Help screen, so it should not be wired through the Codex/OpenCode app-server path until a server or non-interactive protocol is confirmed.
 
 ## Problem found
 
@@ -34,6 +34,18 @@ OpenCode: opencode
 ```
 
 Users who need the old pinned npm package can still set `base_command_override` explicitly.
+
+A ready-to-apply patch is included at:
+
+```text
+docs/local-cli-defaults.patch
+```
+
+Apply it from the repository root with:
+
+```bash
+git apply docs/local-cli-defaults.patch
+```
 
 ## Exact Rust locations
 
@@ -74,15 +86,46 @@ base_command_override: opencode
 
 The OpenCode executor appends `serve --hostname 127.0.0.1 --port 0` internally.
 
-## Qoder requirement
+## Qoder CLI CN requirement
 
-Before Qoder can be wired into the same task runner, confirm the local command and whether it supports ACP, app-server, or another non-interactive protocol.
+The intended Qoder integration is Qoder CLI CN / `qoderclicn`, not Qodo.
 
-Run one of:
+The Help screen currently shows an interactive terminal UI:
 
 ```text
-qoder --help
-qodo --help
+@src/myFile.ts                     Add files / folders as context
+!npm run start                     Execute a shell command directly
+/commands                          View all available slash commands
+Ctrl+J or Ctrl+Enter               Insert a new line
+Enter                              Send message
+Shift+Tab                          Toggle accept edits mode
+Ctrl+Y                             Toggle YOLO mode
+Ctrl+C                             Quit application
+Full shortcut reference: https://qoder.com.cn/docs/cli/keyboard-shortcuts/
 ```
 
-Look for flags such as `--acp`, `serve`, `exec`, `run`, `--cwd`, or a documented JSON/stdio protocol.
+This means Qoder CLI CN should be treated as an interactive TUI agent unless its CLI exposes a documented server, ACP, JSON/stdio, or non-interactive execution mode.
+
+Do not add it as a normal `CodingAgent` app-server executor yet, otherwise the UI may show Qoder but tasks can hang waiting for terminal input.
+
+Recommended first safe integration:
+
+```text
+Agent: Qoder CLI CN
+command: qoderclicn
+mode: interactive-terminal
+cwd: task worktree
+prompt handoff: copy generated task prompt to clipboard or write it to a temporary prompt file
+```
+
+A stronger integration can be added later if Qoder CLI CN documents one of:
+
+```text
+qoderclicn exec "<prompt>"
+qoderclicn run "<prompt>"
+qoderclicn serve
+qoderclicn app-server
+qoderclicn --acp
+```
+
+Until then, Qoder should be launched in a real terminal/PTY with the task worktree as `cwd`, not through the existing Codex/OpenCode server clients.
